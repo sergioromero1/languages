@@ -13,7 +13,7 @@ function clean(s) {
     .toLowerCase()
     .replace(/[’`´]/g, "'")
     .replace(/\.{2,}|…/g, ' ')
-    .replace(/[¿?¡!.,;:"“”«»]/g, ' ')
+    .replace(/[¿?¡!.,;:"“”«»()]/g, ' ')
     .replace(/'\s+/g, "'")
     .replace(/\s+/g, ' ')
     .trim();
@@ -53,6 +53,16 @@ function levenshtein(a, b) {
 }
 
 export function checkAnswer(input, answer, lang) {
+  // Varias alternativas escritas ("lograr, conseguir"): todas deben ser válidas.
+  const parts = String(input).split(/[\/;,]/).filter(p => p.trim());
+  if (parts.length > 1) {
+    const rs = parts.map(p => checkOne(p, answer, lang));
+    if (rs.every(r => r.ok)) return { ok: true, note: rs.find(r => r.note)?.note || null };
+  }
+  return checkOne(input, answer, lang);
+}
+
+function checkOne(input, answer, lang) {
   const typed = clean(input);
   if (!typed) return { ok: false };
   const vs = variants(answer);
@@ -74,12 +84,65 @@ export function checkAnswer(input, answer, lang) {
       return { ok: true, note: notes.join(' ') || null };
     }
   }
+  const a = noArt(stripAccents(typed));
   for (const v of vs) {
-    const a = noArt(stripAccents(typed));
     const b = noArt(stripAccents(v));
-    if (b.length >= 6 && levenshtein(a, b) <= 1) {
+    if ((b.length >= 6 && levenshtein(a, b) <= 1) || sameWords(a, b)) {
       return { ok: true, note: 'Casi perfecto: revisa la ortografía.' };
     }
   }
+  // Traducciones al español: basta con dar las palabras clave (sin palabras de más que no estén).
+  if (lang === 'es') {
+    let partial = false;
+    for (const v of vs) {
+      const c = coversKeyWords(a, noArt(stripAccents(v)));
+      if (c === 'full') return { ok: true, note: 'Correcto (con otras palabras de enlace).' };
+      if (c === 'partial') partial = true;
+    }
+    if (partial) return { ok: true, note: 'Correcto, aunque la respuesta completa dice algo más: revísala abajo.' };
+  }
   return { ok: false };
+}
+
+// ---------- comparación palabra por palabra ----------
+// Palabras que no cambian el sentido de la respuesta ("encontrarse a/con alguien").
+const FILLER_ES = new Set(('a al con de del el la las lo los le les por para un una unos unas y o u e en ' +
+  'que se me te nos su sus algo alguien alguno alguna muy mas').split(' '));
+
+// Verbos tan genéricos que solos no dicen nada ("hacer" no es "hacer ejercicio").
+const LIGHT_ES = new Set(('hacer dar tener poner ir ser estar echar tomar llevar sacar pasar quedar meter ' +
+  'coger salir volver estar haber').split(' '));
+
+// Erratas permitidas según el largo de la palabra.
+const tolerance = w => (w.length >= 8 ? 2 : w.length >= 4 ? 1 : 0);
+
+function nearWord(x, y) {
+  if (x === y) return true;
+  if (levenshtein(x, y) <= Math.min(tolerance(x), tolerance(y))) return true;
+  return base(x) === base(y);
+}
+
+// encontrarse -> encontrar
+const base = w => w.replace(/(r)se$/, '$1');
+
+const words = s => s.split(' ').filter(Boolean);
+
+// Misma frase con una errata pequeña en alguna palabra.
+function sameWords(a, b) {
+  const wa = words(a), wb = words(b);
+  return wa.length === wb.length && wa.length > 1 && wa.every((w, i) => nearWord(w, wb[i]));
+}
+
+// 'full' si escribiste todas las palabras clave (cambian solo las de enlace); 'partial' si
+// escribiste la primera y al menos la mitad, sin palabras que no estén en la respuesta.
+function coversKeyWords(a, b) {
+  const key = s => words(s).filter(w => !FILLER_ES.has(w));
+  const typed = key(a), wanted = key(b);
+  if (!typed.length || !wanted.length) return null;
+  if (!typed.every(t => wanted.some(w => nearWord(t, w)))) return null;
+  const hit = wanted.filter(w => typed.some(t => nearWord(t, w)));
+  if (hit.length === wanted.length) return 'full';
+  if (!typed.some(t => nearWord(t, wanted[0]))) return null;
+  if (hit.every(w => LIGHT_ES.has(base(w)))) return null;
+  return hit.length >= Math.ceil(wanted.length / 2) ? 'partial' : null;
 }
