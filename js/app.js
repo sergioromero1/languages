@@ -7,6 +7,7 @@ import {
 } from './srs.js';
 import { checkAnswer, speakable } from './grading.js';
 import { flag } from './flags.js';
+import { confetti, originOf } from './confetti.js';
 
 const app = document.getElementById('app');
 const PREFS_KEY = 'idiomas:prefs';
@@ -83,6 +84,13 @@ function speak(text, lang) {
 function speakBtn(text, langCode, small = false) {
   if (!canSpeak || langCode === 'es') return '';
   return `<button type="button" class="icon${small ? ' sm' : ''}" data-action="speak" data-text="${esc(speakable(text))}" data-lang="${LANGS[langCode].tts}" aria-label="Escuchar pronunciación" title="Escuchar">🔊</button>`;
+}
+
+// Confeti al acertar, con el color del idioma. Se calcula el origen antes de volver a pintar.
+function celebrate(el, opts = {}) {
+  const box = document.querySelector('.practice, .summary');
+  const color = box ? getComputedStyle(box).getPropertyValue('--lang').trim() : '';
+  confetti({ ...originOf(el), colors: color ? [color, color] : [], ...opts });
 }
 
 const ipa = (item, cls = '') => item.p ? `<span class="ipa${cls ? ' ' + cls : ''}" title="Pronunciación (AFI)">/${esc(item.p)}/</span>` : '';
@@ -695,6 +703,7 @@ function renderSummary() {
         <button class="btn primary" data-action="again" data-autofocus>Otra ronda</button>
       </div>
     </section>`);
+  if (pct === 100) celebrate(app.querySelector('.score'), { count: 160, spread: 1.4 });
 }
 
 // ---------- acciones ----------
@@ -773,7 +782,8 @@ const actions = {
     s.revealed = true;
     renderPractice();
   },
-  know() {
+  know(el) {
+    celebrate(el);
     record(true);
     advance();
   },
@@ -787,6 +797,7 @@ const actions = {
     const q = cur();
     s.choice = Number(el.dataset.i);
     s.answered = true;
+    if (q.options[s.choice].correct) celebrate(el);
     record(q.options[s.choice].correct);
     renderPractice();
   },
@@ -799,11 +810,12 @@ const actions = {
     record(false);
     renderPractice();
   },
-  override() {
+  override(el) {
     const s = state.session;
     const q = cur();
     if (q.ok) return;
     q.ok = true;
+    celebrate(el);
     if (!q.retry) {
       saveItem(q, (s.practice ? practiceReview : review)(q.prev, true));
       const r = s.results[s.results.length - 1];
@@ -842,6 +854,7 @@ app.addEventListener('submit', e => {
   s.typed = value.trim();
   s.res = checkAnswer(value, q.answer, q.answerLang);
   s.answered = true;
+  if (s.res.ok) celebrate(e.target.elements.answer);
   record(s.res.ok);
   renderPractice();
 });

@@ -34,6 +34,8 @@ Login con Google (Firebase Auth) y progreso en Firestore. Publicada con GitHub P
 - **Escribir**: escribes la respuesta. Perdona tildes, artículos y una errata pequeña; si tu respuesta
   era válida pero no estaba en la lista, pulsa “Tenía razón”.
 - **Dirección**: Palabra → Significado (reconocer), Significado → Palabra (producir) o Mezclado.
+- 🎉 Cada acierto lanza confeti (y una lluvia grande si la ronda sale perfecta). No aparece si el
+  sistema tiene activado “reducir movimiento”.
 - 🔊 lee la palabra y el ejemplo con la voz del navegador. Debajo de cada palabra en inglés o italiano
   aparece su pronunciación escrita en AFI, por ejemplo /əˈtʃiːv/ o /la ˈmakkina/.
 
@@ -64,6 +66,7 @@ index.html
 css/styles.css
 js/app.js              interfaz, navegación (#/it, #/it/palabras…) y flujo de práctica
 js/flags.js            banderas en SVG
+js/confetti.js         confeti al acertar
 js/srs.js              repaso espaciado y racha
 js/grading.js          corrección de respuestas escritas
 js/store.js            guardado: Firestore o localStorage
