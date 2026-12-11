@@ -11,6 +11,8 @@ sin perder el progreso de ningún mazo.
 | Inglés | C1 | Vocabulario C1 (incluye expresiones idiomáticas) · Phrasal verbs |
 | Italiano | A1 | Vocabolario A1 |
 | Italiano | A2 | Vocabolario A2 |
+| Italiano | B1 | Vocabolario B1 |
+| Italiano | B2 | Vocabolario B2 (incluye expresiones idiomáticas) |
 
 Solo se pueden elegir los niveles que tienen al menos un mazo.
 

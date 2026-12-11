@@ -9,6 +9,8 @@ import enC1 from './en-c1.js';
 import enPhrasal from './en-phrasal.js';
 import itA1 from './it-a1.js';
 import itA2 from './it-a2.js';
+import itB1 from './it-b1.js';
+import itB2 from './it-b2.js';
 
 export const LEVELS = {
   A1: 'Principiante',
@@ -85,6 +87,22 @@ export const DECKS = [
     title: 'Vocabolario A2',
     description: 'Ropa, cuerpo, clima, compras, trabajo y expresiones frecuentes.',
     items: prep('it-a2', itA2),
+  },
+  {
+    id: 'it-b1',
+    lang: 'it',
+    levels: ['B1'],
+    title: 'Vocabolario B1',
+    description: 'Verbos pronominales, emociones, conectores, expresiones y falsos amigos.',
+    items: prep('it-b1', itB1),
+  },
+  {
+    id: 'it-b2',
+    lang: 'it',
+    levels: ['B2'],
+    title: 'Vocabolario B2',
+    description: 'Vocabulario abstracto, conectores con subjuntivo y expresiones idiomáticas.',
+    items: prep('it-b2', itB2),
   },
 ];
 
