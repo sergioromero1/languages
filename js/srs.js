@@ -5,6 +5,7 @@ export const DAY = 86_400_000;
 // Días hasta el próximo repaso según la caja (0..6).
 export const INTERVALS = [0, 1, 3, 7, 14, 30, 60];
 export const KNOWN_BOX = 3;      // desde aquí se cuenta como "aprendida"
+export const FIRST_RIGHT_BOX = 2; // una palabra nueva acertada a la primera (ya la conocías) salta aquí
 export const SESSION_SIZE = 15;  // preguntas por ronda
 export const NEW_PER_SESSION = 7;
 
@@ -17,7 +18,7 @@ function startOfDay(ms) {
 export function review(prev, ok, now = Date.now()) {
   const s = { b: 0, c: 0, w: 0, ...(prev || {}) };
   if (ok) {
-    s.b = Math.min(s.b + 1, INTERVALS.length - 1);
+    s.b = prev ? Math.min(s.b + 1, INTERVALS.length - 1) : FIRST_RIGHT_BOX;
     s.c += 1;
     s.d = startOfDay(now) + INTERVALS[s.b] * DAY;
   } else {
@@ -37,7 +38,15 @@ export function deckStats(deck, prog = {}, now = Date.now()) {
     if (st.d <= now) due++;
     if (st.b >= KNOWN_BOX) known++;
   }
-  return { total: deck.items.length, new: fresh, due, known };
+  const total = deck.items.length;
+  return { total, new: fresh, due, known, learning: total - fresh - known };
+}
+
+// Repasar algo que ya sabes no debe adelantar su calendario: un acierto solo se anota,
+// un fallo sí la hace bajar de caja.
+export function practiceReview(prev, ok, now = Date.now()) {
+  if (!ok || !prev) return review(prev, ok, now);
+  return { ...prev, c: (prev.c || 0) + 1, l: now };
 }
 
 export function shuffle(arr) {

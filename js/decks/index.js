@@ -14,6 +14,7 @@ import itB2 from './it-b2.js';
 import esCulto from './es-culto.js';
 import esErudito from './es-erudito.js';
 import esConfusiones from './es-confusiones.js';
+import PRON from './pron.js';
 
 export const LEVELS = {
   A1: 'Principiante',
@@ -44,13 +45,16 @@ export const levelName = (lang, lv) => levelsOf(lang)[lv] || '';
 const slug = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
   .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
+// p = pronunciación escrita (AFI), desde pron.js si la palabra no la trae.
 function prep(deckId, items) {
+  const lang = deckId.split('-')[0];
   const seen = new Set();
   return items.map(it => {
     const id = it.id || slug(it.t);
     if (seen.has(id)) console.warn(`Id repetido en ${deckId}: ${id}`);
     seen.add(id);
-    return { ...it, id };
+    const p = it.p || PRON[lang]?.[it.t] || '';
+    return { ...it, id, p };
   });
 }
 

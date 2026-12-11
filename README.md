@@ -1,8 +1,9 @@
 # Idiomas
 
-App web muy sencilla para practicar vocabulario con repaso espaciado. Cada cuenta elige su nivel
-en cada idioma (o “No lo estudio”) la primera vez que entra, y puede cambiarlo cuando quiera
-sin perder el progreso de ningún mazo.
+App web muy sencilla para practicar vocabulario con repaso espaciado. El inicio muestra una bandera
+por cada idioma que estudias y un botón **Añadir idioma**. Al entrar en un idioma ves sus mazos,
+tu nivel (que puedes cambiar sin perder el progreso) y **Mis palabras**: la lista de palabras
+aprendidas y en aprendizaje, con un repaso de lo ya aprendido.
 
 | Idioma | Nivel | Mazos |
 |---|---|---|
@@ -19,8 +20,7 @@ sin perder el progreso de ningún mazo.
 El español está pensado para hablantes nativos: en vez de traducción, cada palabra tiene sinónimos
 (`es`) y una definición (`def`). En “Palabra → Significado” se pregunta qué significa la palabra; en
 “Significado → Palabra” se muestra la definición y hay que dar la palabra (ideal con el modo Escribir).
-Usa niveles propios (`levels` en `LANGS.es`) en lugar de los del MCER. A las cuentas que ya habían
-elegido nivel les aparece un aviso para activar el idioma nuevo.
+Usa niveles propios (`levels` en `LANGS.es`) en lugar de los del MCER.
 
 Solo se pueden elegir los niveles que tienen al menos un mazo.
 
@@ -34,11 +34,17 @@ Login con Google (Firebase Auth) y progreso en Firestore. Publicada con GitHub P
 - **Escribir**: escribes la respuesta. Perdona tildes, artículos y una errata pequeña; si tu respuesta
   era válida pero no estaba en la lista, pulsa “Tenía razón”.
 - **Dirección**: Palabra → Significado (reconocer), Significado → Palabra (producir) o Mezclado.
-- 🔊 lee la palabra y el ejemplo con la voz del navegador.
+- 🔊 lee la palabra y el ejemplo con la voz del navegador. Debajo de cada palabra en inglés o italiano
+  aparece su pronunciación escrita en AFI, por ejemplo /əˈtʃiːv/ o /la ˈmakkina/.
 
 Cada ronda tiene hasta 15 preguntas: primero lo pendiente de repaso y luego hasta 7 palabras nuevas.
 Un acierto sube la palabra de caja (próximo repaso en 1, 3, 7, 14, 30, 60 días); un fallo la baja dos cajas
-y la repite al final de la ronda. Desde la caja 3 cuenta como “aprendida”.
+y la repite al final de la ronda. Una palabra nueva acertada a la primera salta directamente a la caja 2.
+Desde la caja 3 cuenta como “aprendida”: hacen falta aciertos en días distintos, así que en el primer
+día de práctica todavía no habrá ninguna.
+
+En **Mis palabras** puedes repasar las aprendidas (las que llevas más tiempo sin ver). Ese repaso no
+adelanta su calendario, pero un fallo sí las baja de caja.
 
 ## En el celular
 
@@ -56,12 +62,13 @@ así que tendrás que iniciar sesión una vez dentro de ella.
 ```
 index.html
 css/styles.css
-js/app.js              interfaz y flujo de práctica
+js/app.js              interfaz, navegación (#/it, #/it/palabras…) y flujo de práctica
+js/flags.js            banderas en SVG
 js/srs.js              repaso espaciado y racha
 js/grading.js          corrección de respuestas escritas
 js/store.js            guardado: Firestore o localStorage
 js/firebase-config.js  tu configuración de Firebase
-js/decks/              mazos de palabras (index.js los registra)
+js/decks/              mazos de palabras (index.js los registra; pron.js tiene la pronunciación)
 firestore.rules        reglas de seguridad de Firestore
 ```
 
@@ -90,7 +97,7 @@ y abre http://localhost:8000. Sin configurar Firebase puedes usar **Probar sin c
 Datos que se guardan:
 
 ```
-users/{uid}                    nombre, email, niveles { en, it }, estadísticas (racha, aciertos…)
+users/{uid}                    nombre, email, niveles { en, it, es }, estadísticas (racha, aciertos…)
 users/{uid}/progress/{mazo}    estado de cada palabra { b: caja, d: próximo repaso, c: aciertos, w: fallos }
 users/{uid}/sessions/{id}      historial de rondas
 ```
@@ -118,8 +125,11 @@ Edita los archivos de `js/decks/`. Cada palabra es una línea:
 - `ex`: ejemplo. `exEs`: traducción del ejemplo (opcional). `cat`: categoría. `note`: nota (opcional).
 - `def` (opcional, usado en español): definición. Si existe, es la pregunta en “Significado → Palabra”,
   así que no debe contener la palabra.
+- `p` (opcional): pronunciación en AFI. Si no está en la palabra, se toma de `js/decks/pron.js`
+  (por idioma y término).
 - El progreso se guarda por término: si cambias el texto de `t`, añade `id: 'texto-anterior'` para no perderlo.
 
 Para un idioma o mazo nuevo, crea el archivo y regístralo en `js/decks/index.js` (`LANGS` y `DECKS`).
+Para un idioma nuevo, añade también su bandera en `js/flags.js` y su color (`--xx`) en `css/styles.css`.
 Cada mazo indica en `levels` los niveles en los que aparece, por ejemplo `levels: ['A2']`. Al añadir
 un mazo con un nivel nuevo, ese nivel pasa a poder elegirse.
