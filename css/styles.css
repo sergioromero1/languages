@@ -210,13 +210,53 @@ code { background: var(--surface-2); padding: 1px 5px; border-radius: 5px; font-
   letter-spacing: .04em;
 }
 .level {
+  font: inherit;
   font-size: .8rem;
   font-weight: 700;
   color: var(--lang);
+  background: none;
   border: 1px solid var(--lang);
   border-radius: 999px;
-  padding: 1px 9px;
+  padding: 2px 10px;
+  cursor: pointer;
 }
+.level:hover { background: color-mix(in srgb, var(--lang) 12%, transparent); }
+.levels-link { margin-left: auto; }
+
+/* ---------- elegir nivel ---------- */
+.levels-page {
+  max-width: 560px;
+  margin: 4vh auto 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 30px 24px;
+  box-shadow: var(--shadow);
+  display: grid;
+  gap: 20px;
+}
+.levels-page h1 { font-size: 1.5rem; }
+.level-group h2 { font-size: 1.05rem; display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.level-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+.level-opt {
+  display: grid;
+  gap: 2px;
+  text-align: left;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 12px;
+  cursor: pointer;
+}
+.level-opt strong { font-size: 1.05rem; }
+.level-opt span { font-size: .8rem; color: var(--muted); }
+.level-opt:hover { border-color: var(--lang); }
+.level-opt.active { border-color: var(--lang); background: color-mix(in srgb, var(--lang) 12%, var(--surface)); box-shadow: inset 0 0 0 1px var(--lang); }
+.level-opt.active strong { color: var(--lang); }
+.level-opt.none.active { border-color: var(--muted); box-shadow: inset 0 0 0 1px var(--muted); background: var(--surface-2); }
+.level-opt.none.active strong { color: var(--muted); }
 
 .decks {
   display: grid;
@@ -412,5 +452,7 @@ button, input { touch-action: manipulation; -webkit-tap-highlight-color: transpa
   .practice { gap: 10px; }
   .card { padding: 20px 16px; border-radius: 16px; gap: 16px; }
   .actions .btn { padding: 14px 8px; }
-  .summary, .login { margin-top: 3vh; padding: 26px 18px; }
+  .summary, .login, .levels-page { margin-top: 3vh; padding: 26px 18px; }
+  .levels-link { margin-left: 0; justify-self: start; }
+  .level-options { grid-template-columns: 1fr 1fr; }
 }

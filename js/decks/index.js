@@ -1,14 +1,27 @@
-// Registro de idiomas y mazos. Para añadir un mazo: crea un archivo como los de esta carpeta
-// e inclúyelo en DECKS. El id de cada palabra sale del término (t) salvo que pongas "id" a mano:
+// Registro de idiomas, niveles y mazos. Para añadir un mazo: crea un archivo como los de esta carpeta
+// e inclúyelo en DECKS con los niveles (MCER) en los que debe aparecer.
+// El id de cada palabra sale del término (t) salvo que pongas "id" a mano:
 // si cambias el texto de un término sin fijar su id, esa palabra empieza de cero.
 
+import enB1 from './en-b1.js';
 import enB2 from './en-b2.js';
+import enC1 from './en-c1.js';
 import enPhrasal from './en-phrasal.js';
 import itA1 from './it-a1.js';
+import itA2 from './it-a2.js';
+
+export const LEVELS = {
+  A1: 'Principiante',
+  A2: 'Básico',
+  B1: 'Intermedio',
+  B2: 'Intermedio alto',
+  C1: 'Avanzado',
+  C2: 'Maestría',
+};
 
 export const LANGS = {
-  en: { name: 'Inglés', level: 'B2', tts: 'en-US' },
-  it: { name: 'Italiano', level: 'A1', tts: 'it-IT' },
+  en: { name: 'Inglés', tts: 'en-US' },
+  it: { name: 'Italiano', tts: 'it-IT' },
 };
 
 const slug = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
@@ -26,15 +39,33 @@ function prep(deckId, items) {
 
 export const DECKS = [
   {
+    id: 'en-b1',
+    lang: 'en',
+    levels: ['B1'],
+    title: 'Vocabulario B1',
+    description: 'Verbos, adjetivos y expresiones del día a día de nivel intermedio.',
+    items: prep('en-b1', enB1),
+  },
+  {
     id: 'en-b2',
     lang: 'en',
+    levels: ['B2'],
     title: 'Vocabulario B2',
     description: 'Verbos, adjetivos, conectores y falsos amigos de nivel intermedio-alto.',
     items: prep('en-b2', enB2),
   },
   {
+    id: 'en-c1',
+    lang: 'en',
+    levels: ['C1'],
+    title: 'Vocabulario C1',
+    description: 'Vocabulario formal, conectores avanzados y expresiones idiomáticas.',
+    items: prep('en-c1', enC1),
+  },
+  {
     id: 'en-phrasal',
     lang: 'en',
+    levels: ['B1', 'B2', 'C1'],
     title: 'Phrasal verbs',
     description: 'Los phrasal verbs más usados, con ejemplos en contexto.',
     items: prep('en-phrasal', enPhrasal),
@@ -42,10 +73,24 @@ export const DECKS = [
   {
     id: 'it-a1',
     lang: 'it',
+    levels: ['A1'],
     title: 'Vocabolario A1',
     description: 'Saludos, números, familia, comida, verbos básicos y más.',
     items: prep('it-a1', itA1),
   },
+  {
+    id: 'it-a2',
+    lang: 'it',
+    levels: ['A2'],
+    title: 'Vocabolario A2',
+    description: 'Ropa, cuerpo, clima, compras, trabajo y expresiones frecuentes.',
+    items: prep('it-a2', itA2),
+  },
 ];
 
 export const getDeck = id => DECKS.find(d => d.id === id);
+
+// Niveles que tienen al menos un mazo en ese idioma (los que se pueden elegir).
+export const levelsFor = lang => Object.keys(LEVELS).filter(lv => DECKS.some(d => d.lang === lang && d.levels.includes(lv)));
+
+export const decksFor = (lang, level) => DECKS.filter(d => d.lang === lang && d.levels.includes(level));

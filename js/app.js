@@ -1,4 +1,4 @@
-import { LANGS, DECKS, getDeck } from './decks/index.js';
+import { LANGS, LEVELS, DECKS, getDeck, levelsFor, decksFor } from './decks/index.js';
 import { firebaseConfig } from './firebase-config.js';
 import { isFirebaseConfigured, initFirebase, createLocalStore, createFirestoreStore } from './store.js';
 import {
@@ -17,6 +17,8 @@ const state = {
   store: null,
   progress: {},
   stats: defaultStats(),
+  levels: null,      // { en: 'B2', it: 'A1' } — null en un idioma = no lo estudia
+  levelDraft: null,  // selección en curso en la pantalla de niveles
   prefs: loadPrefs(),
   session: null,
   lastStart: null,
@@ -122,16 +124,20 @@ async function enter(store) {
   state.session = null;
   render('loading', '<p class="loading">Cargando tu progreso…</p>');
   try {
-    const [progress, stats] = await Promise.all([store.loadProgress(DECKS.map(d => d.id)), store.loadStats()]);
+    const [progress, profile] = await Promise.all([store.loadProgress(DECKS.map(d => d.id)), store.loadProfile()]);
     state.progress = progress;
-    state.stats = { ...defaultStats(), ...(stats || {}) };
+    state.stats = { ...defaultStats(), ...(profile.stats || {}) };
+    state.levels = profile.levels || null;
   } catch (e) {
     console.error(e);
     toast('No se pudo cargar el progreso: ' + (e.message || e));
     state.progress = {};
     state.stats = defaultStats();
+    state.levels = null;
   }
-  renderHome();
+  state.levelDraft = null;
+  if (state.levels) renderHome();
+  else renderLevels(true);
 }
 
 // ---------- vistas ----------
@@ -140,7 +146,7 @@ function renderLogin({ configured, error }) {
     <section class="login">
       <div class="logo">Aa</div>
       <h1>Idiomas</h1>
-      <p class="muted">Practica vocabulario de inglés (B2), phrasal verbs e italiano (A1) con repaso espaciado.</p>
+      <p class="muted">Practica vocabulario de inglés e italiano a tu nivel, con repaso espaciado.</p>
       ${configured
         ? '<button class="btn primary big" data-action="google" data-autofocus>Entrar con Google</button>'
         : '<div class="notice">Firebase aún no está configurado. Edita <code>js/firebase-config.js</code> (ver README) para activar el acceso con Google.</div>'}
@@ -158,11 +164,24 @@ function renderHome() {
   const segBtn = (value, label) =>
     `<button type="button" class="${dir === value ? 'active' : ''}" data-action="dir" data-dir="${value}" aria-pressed="${dir === value}">${label}</button>`;
 
-  const langs = Object.entries(LANGS).map(([code, L]) => `
+  const studied = Object.keys(LANGS).filter(code => state.levels?.[code]);
+  const langs = studied.map(code => {
+    const L = LANGS[code];
+    const lv = state.levels[code];
+    const decks = decksFor(code, lv);
+    return `
     <section class="lang" style="--lang: var(--${code})">
-      <h2><span class="badge">${code.toUpperCase()}</span> ${esc(L.name)} <span class="level">${esc(L.level)}</span></h2>
-      <div class="decks">${DECKS.filter(d => d.lang === code).map(d => deckCard(d, now)).join('')}</div>
-    </section>`).join('');
+      <h2>
+        <span class="badge">${code.toUpperCase()}</span> ${esc(L.name)}
+        <button class="level" data-action="levels" title="Cambiar nivel">${esc(lv)} · ${esc(LEVELS[lv] || '')} ▾</button>
+      </h2>
+      ${decks.length
+        ? `<div class="decks">${decks.map(d => deckCard(d, now)).join('')}</div>`
+        : '<p class="muted">Todavía no hay mazos para este nivel. Elige otro con el botón de nivel.</p>'}
+    </section>`;
+  }).join('') || `
+    <section class="lang"><p class="muted">No has elegido ningún idioma.
+      <button class="btn link" data-action="levels">Elegir nivel</button></p></section>`;
 
   render('home', `
     <header class="top">
@@ -181,9 +200,38 @@ function renderHome() {
         ${segBtn('prod', 'ES → Idioma')}
         ${segBtn('mix', 'Mezclado')}
       </div>
+      <button class="btn link levels-link" data-action="levels">Cambiar nivel</button>
     </div>
     ${langs}
     <p class="small muted">Respuestas totales: ${state.stats.answers} · Aciertos: ${state.stats.answers ? Math.round((state.stats.correct / state.stats.answers) * 100) : 0}% · Rondas: ${state.stats.sessions}</p>`);
+}
+
+function renderLevels(first) {
+  const draft = state.levelDraft ||= { ...(state.levels || {}) };
+  const opt = (code, lv, title, sub) => {
+    const on = (draft[code] || '') === lv;
+    return `<button type="button" class="level-opt${lv ? '' : ' none'}${on ? ' active' : ''}" data-action="pickLevel" data-lang="${code}" data-level="${lv}" aria-pressed="${on}">
+      <strong>${esc(title)}</strong><span>${esc(sub)}</span></button>`;
+  };
+  const groups = Object.entries(LANGS).map(([code, L]) => `
+    <section class="level-group" style="--lang: var(--${code})">
+      <h2><span class="badge">${code.toUpperCase()}</span> ${esc(L.name)}</h2>
+      <div class="level-options">
+        ${levelsFor(code).map(lv => opt(code, lv, lv, LEVELS[lv])).join('')}
+        ${opt(code, '', '—', 'No lo estudio')}
+      </div>
+    </section>`).join('');
+  const any = Object.keys(LANGS).some(code => draft[code]);
+  render('levels', `
+    <section class="levels-page">
+      <h1>${first ? '¿Cuál es tu nivel?' : 'Cambiar nivel'}</h1>
+      <p class="muted">Elige tu nivel en cada idioma. Puedes cambiarlo cuando quieras; el progreso de cada mazo se conserva.</p>
+      ${groups}
+      <div class="actions${first ? ' one' : ''}">
+        ${first ? '' : '<button class="btn" data-action="cancelLevels">Cancelar</button>'}
+        <button class="btn primary" data-action="saveLevels" ${any ? '' : 'disabled'}>${first ? 'Empezar' : 'Guardar'}</button>
+      </div>
+    </section>`);
 }
 
 function deckCard(deck, now) {
@@ -457,6 +505,28 @@ const actions = {
       return boot();
     }
     await state.fb.authMod.signOut(state.fb.auth);
+  },
+  levels() {
+    state.levelDraft = null;
+    renderLevels(!state.levels);
+  },
+  pickLevel(el) {
+    state.levelDraft[el.dataset.lang] = el.dataset.level || null;
+    renderLevels(!state.levels);
+  },
+  cancelLevels() {
+    state.levelDraft = null;
+    renderHome();
+  },
+  saveLevels() {
+    const levels = Object.fromEntries(Object.keys(LANGS).map(code => [code, state.levelDraft?.[code] || null]));
+    state.levels = levels;
+    state.levelDraft = null;
+    state.store.saveLevels(levels).catch(err => {
+      console.error(err);
+      toast('No se pudo guardar el nivel: ' + (err.message || err));
+    });
+    renderHome();
   },
   dir(el) {
     state.prefs.dir = el.dataset.dir;

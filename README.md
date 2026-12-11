@@ -1,10 +1,18 @@
 # Idiomas
 
-App web muy sencilla para practicar vocabulario con repaso espaciado:
+App web muy sencilla para practicar vocabulario con repaso espaciado. Cada cuenta elige su nivel
+en cada idioma (o “No lo estudio”) la primera vez que entra, y puede cambiarlo cuando quiera
+sin perder el progreso de ningún mazo.
 
-- **Inglés B2**: vocabulario (verbos, adjetivos, sustantivos, conectores, falsos amigos).
-- **Inglés – Phrasal verbs**: los más usados, con ejemplos y si son separables.
-- **Italiano A1**: saludos, números, familia, comida, ciudad, verbos, tiempo, adjetivos, colores.
+| Idioma | Nivel | Mazos |
+|---|---|---|
+| Inglés | B1 | Vocabulario B1 · Phrasal verbs |
+| Inglés | B2 | Vocabulario B2 · Phrasal verbs |
+| Inglés | C1 | Vocabulario C1 (incluye expresiones idiomáticas) · Phrasal verbs |
+| Italiano | A1 | Vocabolario A1 |
+| Italiano | A2 | Vocabolario A2 |
+
+Solo se pueden elegir los niveles que tienen al menos un mazo.
 
 Sin Node.js ni build: HTML + CSS + JavaScript (módulos ES). Firebase se carga desde su CDN.
 Login con Google (Firebase Auth) y progreso en Firestore. Publicada con GitHub Pages.
@@ -72,7 +80,7 @@ y abre http://localhost:8000. Sin configurar Firebase puedes usar **Probar sin c
 Datos que se guardan:
 
 ```
-users/{uid}                    nombre, email, estadísticas (racha, aciertos…)
+users/{uid}                    nombre, email, niveles { en, it }, estadísticas (racha, aciertos…)
 users/{uid}/progress/{mazo}    estado de cada palabra { b: caja, d: próximo repaso, c: aciertos, w: fallos }
 users/{uid}/sessions/{id}      historial de rondas
 ```
@@ -101,3 +109,5 @@ Edita los archivos de `js/decks/`. Cada palabra es una línea:
 - El progreso se guarda por término: si cambias el texto de `t`, añade `id: 'texto-anterior'` para no perderlo.
 
 Para un idioma o mazo nuevo, crea el archivo y regístralo en `js/decks/index.js` (`LANGS` y `DECKS`).
+Cada mazo indica en `levels` los niveles en los que aparece, por ejemplo `levels: ['A2']`. Al añadir
+un mazo con un nivel nuevo, ese nivel pasa a poder elegirse.

@@ -61,11 +61,14 @@ export function createLocalStore() {
       p[itemId] = st;
       write('progress:' + deckId, p);
     },
-    async loadStats() {
-      return read('stats', null);
+    async loadProfile() {
+      return { stats: read('stats', null), levels: read('levels', null) };
     },
     async saveStats(stats) {
       write('stats', stats);
+    },
+    async saveLevels(levels) {
+      write('levels', levels);
     },
     async logSession(entry) {
       const log = read('sessions', []);
@@ -76,7 +79,7 @@ export function createLocalStore() {
 }
 
 // ---------- Firestore ----------
-// users/{uid}                      -> { name, email, stats, lastSeen }
+// users/{uid}                      -> { name, email, levels: { en, it }, stats, lastSeen }
 // users/{uid}/progress/{deckId}    -> { items: { [itemId]: {b,d,c,w,l} }, updatedAt }
 // users/{uid}/sessions/{auto}      -> { deckId, mode, dir, total, correct, free, at }
 export function createFirestoreStore(fb, user) {
@@ -95,9 +98,13 @@ export function createFirestoreStore(fb, user) {
     saveItem(deckId, itemId, st) {
       return F.setDoc(progRef(deckId), { items: { [itemId]: st }, updatedAt: F.serverTimestamp() }, { merge: true });
     },
-    async loadStats() {
+    async loadProfile() {
       const s = await F.getDoc(userRef);
-      return s.exists() ? s.data().stats || null : null;
+      const d = s.exists() ? s.data() : {};
+      return { stats: d.stats || null, levels: d.levels || null };
+    },
+    saveLevels(levels) {
+      return F.setDoc(userRef, { levels, name: user.displayName || '', email: user.email || '' }, { merge: true });
     },
     saveStats(stats) {
       return F.setDoc(
