@@ -13,6 +13,7 @@
   --bad-bg: #fdecec;
   --en: #3b5bdb;
   --it: #2b8a3e;
+  --es: #c2410c;
   --lang: var(--accent);
   --radius: 14px;
   --shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 6px 16px rgba(16, 24, 40, .06);
@@ -35,6 +36,7 @@
     --bad-bg: #3a1c1c;
     --en: #7c93ff;
     --it: #69db7c;
+    --es: #ffa94d;
     --shadow: none;
   }
 }
@@ -301,7 +303,8 @@ code { background: var(--surface-2); padding: 1px 5px; border-radius: 5px; font-
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   font-size: .92rem;
 }
-.practice-top .title { font-weight: 700; }
+.practice-top .title { font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.practice-top .btn.link { white-space: nowrap; }
 .counter { color: var(--muted); font-variant-numeric: tabular-nums; }
 
 .card {
@@ -326,6 +329,9 @@ code { background: var(--surface-2); padding: 1px 5px; border-radius: 5px; font-
 
 .prompt-row { display: flex; align-items: center; justify-content: center; gap: 10px; text-align: center; }
 .prompt { font-size: clamp(1.6rem, 5vw, 2.2rem); font-weight: 750; letter-spacing: -.01em; word-break: break-word; }
+.prompt.long { font-size: clamp(1.1rem, 3.6vw, 1.35rem); font-weight: 650; line-height: 1.4; letter-spacing: 0; }
+.def { font-size: .92rem; }
+.lang-note { margin: -4px 0 10px; }
 .hint { text-align: center; color: var(--muted); font-size: .95rem; margin-top: -10px; }
 
 .answer-box {

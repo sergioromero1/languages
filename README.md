@@ -13,6 +13,14 @@ sin perder el progreso de ningún mazo.
 | Italiano | A2 | Vocabolario A2 |
 | Italiano | B1 | Vocabolario B1 |
 | Italiano | B2 | Vocabolario B2 (incluye expresiones idiomáticas) |
+| Español (nativos) | N1 · Culto | Vocabulario culto · Usos que confunden |
+| Español (nativos) | N2 · Erudito | Vocabulario erudito · Usos que confunden |
+
+El español está pensado para hablantes nativos: en vez de traducción, cada palabra tiene sinónimos
+(`es`) y una definición (`def`). En “Palabra → Significado” se pregunta qué significa la palabra; en
+“Significado → Palabra” se muestra la definición y hay que dar la palabra (ideal con el modo Escribir).
+Usa niveles propios (`levels` en `LANGS.es`) en lugar de los del MCER. A las cuentas que ya habían
+elegido nivel les aparece un aviso para activar el idioma nuevo.
 
 Solo se pueden elegir los niveles que tienen al menos un mazo.
 
@@ -25,7 +33,7 @@ Login con Google (Firebase Auth) y progreso en Firestore. Publicada con GitHub P
 - **Opción múltiple**: 4 opciones (teclas 1–4).
 - **Escribir**: escribes la respuesta. Perdona tildes, artículos y una errata pequeña; si tu respuesta
   era válida pero no estaba en la lista, pulsa “Tenía razón”.
-- **Dirección**: Idioma → Español (reconocer), Español → Idioma (producir) o Mezclado.
+- **Dirección**: Palabra → Significado (reconocer), Significado → Palabra (producir) o Mezclado.
 - 🔊 lee la palabra y el ejemplo con la voz del navegador.
 
 Cada ronda tiene hasta 15 preguntas: primero lo pendiente de repaso y luego hasta 7 palabras nuevas.
@@ -108,6 +116,8 @@ Edita los archivos de `js/decks/`. Cada palabra es una línea:
 - `t`: término en el idioma que aprendes. `es`: traducción; separa alternativas con `/`, `,` o `;`.
   Lo que va entre paréntesis es opcional al escribir.
 - `ex`: ejemplo. `exEs`: traducción del ejemplo (opcional). `cat`: categoría. `note`: nota (opcional).
+- `def` (opcional, usado en español): definición. Si existe, es la pregunta en “Significado → Palabra”,
+  así que no debe contener la palabra.
 - El progreso se guarda por término: si cambias el texto de `t`, añade `id: 'texto-anterior'` para no perderlo.
 
 Para un idioma o mazo nuevo, crea el archivo y regístralo en `js/decks/index.js` (`LANGS` y `DECKS`).

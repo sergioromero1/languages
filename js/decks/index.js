@@ -11,6 +11,9 @@ import itA1 from './it-a1.js';
 import itA2 from './it-a2.js';
 import itB1 from './it-b1.js';
 import itB2 from './it-b2.js';
+import esCulto from './es-culto.js';
+import esErudito from './es-erudito.js';
+import esConfusiones from './es-confusiones.js';
 
 export const LEVELS = {
   A1: 'Principiante',
@@ -21,10 +24,22 @@ export const LEVELS = {
   C2: 'Maestría',
 };
 
+// native: idioma para hablantes nativos (palabra ↔ definición en vez de traducción).
+// levels: niveles propios del idioma en lugar de los del MCER.
 export const LANGS = {
   en: { name: 'Inglés', tts: 'en-US' },
   it: { name: 'Italiano', tts: 'it-IT' },
+  es: {
+    name: 'Español',
+    tts: 'es-ES',
+    native: true,
+    note: 'Para hablantes nativos: amplía tu vocabulario con palabras cultas y usos que suelen confundirse.',
+    levels: { N1: 'Culto', N2: 'Erudito' },
+  },
 };
+
+const levelsOf = lang => LANGS[lang]?.levels || LEVELS;
+export const levelName = (lang, lv) => levelsOf(lang)[lv] || '';
 
 const slug = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
   .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -104,11 +119,35 @@ export const DECKS = [
     description: 'Vocabulario abstracto, conectores con subjuntivo y expresiones idiomáticas.',
     items: prep('it-b2', itB2),
   },
+  {
+    id: 'es-culto',
+    lang: 'es',
+    levels: ['N1'],
+    title: 'Vocabulario culto',
+    description: 'Palabras precisas que se leen en prensa y ensayo: efímero, soslayar, óbice…',
+    items: prep('es-culto', esCulto),
+  },
+  {
+    id: 'es-erudito',
+    lang: 'es',
+    levels: ['N2'],
+    title: 'Vocabulario erudito',
+    description: 'Palabras poco frecuentes de la literatura y los textos formales: abstruso, conculcar…',
+    items: prep('es-erudito', esErudito),
+  },
+  {
+    id: 'es-confusiones',
+    lang: 'es',
+    levels: ['N1', 'N2'],
+    title: 'Usos que confunden',
+    description: 'Significados que se usan mal, parónimos y dudas de ortografía.',
+    items: prep('es-confusiones', esConfusiones),
+  },
 ];
 
 export const getDeck = id => DECKS.find(d => d.id === id);
 
 // Niveles que tienen al menos un mazo en ese idioma (los que se pueden elegir).
-export const levelsFor = lang => Object.keys(LEVELS).filter(lv => DECKS.some(d => d.lang === lang && d.levels.includes(lv)));
+export const levelsFor = lang => Object.keys(levelsOf(lang)).filter(lv => DECKS.some(d => d.lang === lang && d.levels.includes(lv)));
 
 export const decksFor = (lang, level) => DECKS.filter(d => d.lang === lang && d.levels.includes(level));

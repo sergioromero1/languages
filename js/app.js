@@ -1,4 +1,4 @@
-import { LANGS, LEVELS, DECKS, getDeck, levelsFor, decksFor } from './decks/index.js';
+import { LANGS, DECKS, getDeck, levelsFor, decksFor, levelName } from './decks/index.js';
 import { firebaseConfig } from './firebase-config.js';
 import { isFirebaseConfigured, initFirebase, createLocalStore, createFirestoreStore } from './store.js';
 import {
@@ -165,6 +165,8 @@ function renderHome() {
     `<button type="button" class="${dir === value ? 'active' : ''}" data-action="dir" data-dir="${value}" aria-pressed="${dir === value}">${label}</button>`;
 
   const studied = Object.keys(LANGS).filter(code => state.levels?.[code]);
+  // Idiomas añadidos después de que la cuenta eligiera sus niveles (ni elegidos ni descartados).
+  const newLangs = Object.keys(LANGS).filter(code => state.levels && !(code in state.levels));
   const langs = studied.map(code => {
     const L = LANGS[code];
     const lv = state.levels[code];
@@ -173,7 +175,7 @@ function renderHome() {
     <section class="lang" style="--lang: var(--${code})">
       <h2>
         <span class="badge">${code.toUpperCase()}</span> ${esc(L.name)}
-        <button class="level" data-action="levels" title="Cambiar nivel">${esc(lv)} · ${esc(LEVELS[lv] || '')} ▾</button>
+        <button class="level" data-action="levels" title="Cambiar nivel">${esc(lv)} · ${esc(levelName(code, lv))} ▾</button>
       </h2>
       ${decks.length
         ? `<div class="decks">${decks.map(d => deckCard(d, now)).join('')}</div>`
@@ -193,11 +195,12 @@ function renderHome() {
       </div>
     </header>
     ${local ? `<div class="banner"><span>Modo local: el progreso se guarda solo en este navegador.</span>${isFirebaseConfigured(firebaseConfig) ? '<button class="btn link" data-action="logout">Entrar con Google</button>' : ''}</div>` : ''}
+    ${newLangs.length ? `<div class="banner"><span>Nuevo: ${newLangs.map(c => esc(LANGS[c].name)).join(', ')}${newLangs.includes('es') ? ' para hablantes nativos' : ''}.</span><button class="btn link" data-action="levels">Elegir nivel</button></div>` : ''}
     <div class="settings">
       <span class="small muted">Dirección:</span>
       <div class="seg" role="group" aria-label="Dirección de las preguntas">
-        ${segBtn('rec', 'Idioma → ES')}
-        ${segBtn('prod', 'ES → Idioma')}
+        ${segBtn('rec', 'Palabra → Significado')}
+        ${segBtn('prod', 'Significado → Palabra')}
         ${segBtn('mix', 'Mezclado')}
       </div>
       <button class="btn link levels-link" data-action="levels">Cambiar nivel</button>
@@ -216,8 +219,9 @@ function renderLevels(first) {
   const groups = Object.entries(LANGS).map(([code, L]) => `
     <section class="level-group" style="--lang: var(--${code})">
       <h2><span class="badge">${code.toUpperCase()}</span> ${esc(L.name)}</h2>
+      ${L.note ? `<p class="small muted lang-note">${esc(L.note)}</p>` : ''}
       <div class="level-options">
-        ${levelsFor(code).map(lv => opt(code, lv, lv, LEVELS[lv])).join('')}
+        ${levelsFor(code).map(lv => opt(code, lv, lv, levelName(code, lv))).join('')}
         ${opt(code, '', '—', 'No lo estudio')}
       </div>
     </section>`).join('');
@@ -257,7 +261,7 @@ function makeQuestion(deck, item, dir, retry) {
   const rec = dir === 'rec';
   return {
     item, dir, retry,
-    prompt: rec ? item.t : item.es,
+    prompt: rec ? item.t : item.def || item.es,
     answer: rec ? item.es : item.t,
     promptLang: rec ? deck.lang : 'es',
     answerLang: rec ? 'es' : deck.lang,
@@ -363,7 +367,9 @@ function renderPractice() {
   if (mode === 'mc' && !q.options) q.options = buildOptions(deck, q);
 
   const pct = Math.round((s.idx / s.queue.length) * 100);
-  const hint = q.dir === 'rec' ? '¿Qué significa?' : `¿Cómo se dice en ${L.name.toLowerCase()}?`;
+  const hint = q.dir === 'rec'
+    ? '¿Qué significa?'
+    : L.native ? '¿Qué palabra es?' : `¿Cómo se dice en ${L.name.toLowerCase()}?`;
   const chips = [
     q.item.cat ? `<span class="chip">${esc(q.item.cat)}</span>` : '',
     q.retry ? '<span class="chip retry">Otra vez</span>' : '',
@@ -381,7 +387,7 @@ function renderPractice() {
       <article class="card">
         ${chips ? `<div class="chips">${chips}</div>` : ''}
         <div class="prompt-row">
-          <span class="prompt" lang="${q.promptLang}">${esc(q.prompt)}</span>
+          <span class="prompt${q.prompt.length > 24 ? ' long' : ''}" lang="${q.promptLang}">${esc(q.prompt)}</span>
           ${q.promptLang !== 'es' ? speakBtn(q.prompt, q.promptLang) : ''}
         </div>
         <p class="hint">${hint}</p>
@@ -398,6 +404,7 @@ function answerBox(q, extra = '') {
       <div class="answer" lang="${q.answerLang}">${esc(q.answer)} ${q.answerLang !== 'es' ? speakBtn(q.answer, q.answerLang) : ''}</div>
       ${item.ex ? `<p class="example" lang="${deckLang}">“${esc(item.ex)}” ${speakBtn(item.ex, deckLang, true)}</p>` : ''}
       ${item.exEs ? `<p class="example-es">${esc(item.exEs)}</p>` : ''}
+      ${item.def && q.dir === 'rec' ? `<p class="def">${esc(item.def)}</p>` : ''}
       ${item.note ? `<p class="note">${esc(item.note)}</p>` : ''}
       ${extra}
     </div>`;
@@ -436,7 +443,10 @@ function mcZone(s, q) {
 
 function typeZone(s, q) {
   if (!s.answered) {
-    const ph = q.answerLang === 'es' ? 'Escribe el significado en español' : `Escribe en ${LANGS[q.answerLang].name.toLowerCase()}`;
+    const L = LANGS[s.deck.lang];
+    const ph = q.dir === 'rec'
+      ? (L.native ? 'Escribe un sinónimo' : 'Escribe el significado en español')
+      : (L.native ? 'Escribe la palabra' : `Escribe en ${L.name.toLowerCase()}`);
     return `
       <form class="type-form" data-form="check" autocomplete="off">
         <input name="answer" type="text" placeholder="${ph}" lang="${q.answerLang}" autocapitalize="off" autocorrect="off" spellcheck="false" data-autofocus>
