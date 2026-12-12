@@ -33,11 +33,17 @@ Login con Google (Firebase Auth) y progreso en Firestore. Publicada con GitHub P
 - **Opción múltiple**: 4 opciones (teclas 1–4).
 - **Escribir**: escribes la respuesta. Perdona tildes, artículos y una errata pequeña; si tu respuesta
   era válida pero no estaba en la lista, pulsa “Tenía razón”.
-  En los **phrasal verbs**, después de responder escribes una frase tuya con el phrasal verb (o la
-  omites). **Gemini la revisa**: te dice si usaste bien el phrasal verb, corrige la gramática con una
-  versión mejorada y explica el error en español. Después ves el ejemplo para comparar, y la frase
-  (corregida si hacía falta) se guarda en Mis palabras. La frase no cambia el repaso espaciado.
-  Si la revisión no está disponible, la frase se guarda igual sin corregir.
+- **Frase propia con IA** (modo Escribir, en cualquier mazo): después de cada palabra escribes una frase
+  tuya con ella (o la omites). **Gemini la revisa**:
+  - si usaste bien la palabra (en cualquier forma: conjugada, en plural, con el objeto en medio…);
+  - si hay errores gramaticales claros. Es permisivo: lo que solo podría sonar más natural no cuenta
+    como error, sino que va como consejo 💡;
+  - te da una versión corregida con los cambios mínimos, que siempre usa la palabra practicada;
+  - explica en el idioma que aprendes desde el nivel B2 (antes, en español), adaptado a tu nivel.
+
+  Después ves el ejemplo del mazo, y tu frase (o la corregida) se guarda en Mis palabras. No cambia el
+  repaso espaciado. Se activa o desactiva por idioma con **✍️ Frase propia en Escribir**, en la
+  página del idioma. Si la revisión no está disponible, la frase se guarda igual sin corregir.
 - **Dirección**: Palabra → Significado (reconocer), Significado → Palabra (producir) o Mezclado.
 - 🎉 Cada acierto lanza confeti (y una lluvia grande si la ronda sale perfecta). No aparece si el
   sistema tiene activado “reducir movimiento”.
@@ -105,14 +111,14 @@ y abre http://localhost:8000. Sin configurar Firebase puedes usar **Probar sin c
 7. Para la revisión de frases: **AI Logic → Comenzar** (en el menú “Compilación”/“Build”, o en
    “Todos los productos”), elige **Gemini Developer API** y pulsa **Habilitar API**. Con el plan
    gratuito (Spark) basta. Esto activa App Check obligatorio para AI Logic: sigue con el paso 8.
-8. **App Check con reCAPTCHA v3** (sin esto, Gemini rechaza las peticiones):
-   1. En https://www.google.com/recaptcha/admin/create crea una clave **basada en puntuación (v3)**
-      con los dominios `TU_USUARIO.github.io` y `localhost`.
-   2. Firebase → **App Check → Apps** → tu app web → **reCAPTCHA** → pega la **clave secreta**.
-   3. Pon la **clave del sitio** en `appCheckSiteKey`, en `js/firebase-config.js` (es pública).
-   4. Para probar en `localhost`: abre la app, revisa una frase y copia de la consola del navegador
-      (F12) el “App Check debug token”. Regístralo en App Check → Apps → ⋮ → **Administrar tokens de
-      depuración**.
+8. **App Check con Fraud Defense** (antes reCAPTCHA Enterprise; sin App Check, Gemini puede rechazar
+   las peticiones):
+   1. Firebase → **Seguridad → App Check → Apps** → tu app web → **Fraud Defense**. Crea la clave en
+      Google Cloud (tipo **Sitio web**, con los dominios `TU_USUARIO.github.io` y `localhost`, sin
+      casilla de verificación) y pega la **clave del sitio** en Firebase. Guarda.
+   2. Pon esa clave en `appCheckSiteKey` y `appCheckProvider = 'enterprise'` en `js/firebase-config.js`.
+   Como `localhost` está entre los dominios de la clave, también funciona al probar en local.
+   (reCAPTCHA clásico v3 también funciona con `appCheckProvider = 'v3'`, pero Google lo marca como obsoleto.)
    No actives la verificación obligatoria de App Check para Firestore o Authentication: no hace falta.
 
 ### Revisión de frases con Gemini

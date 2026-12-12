@@ -11,6 +11,8 @@ export const firebaseConfig = {
   appId: '1:855772073156:web:c0bc7b99a3767534250d91',
 };
 
-// Clave del sitio de reCAPTCHA v3 para App Check (también es pública). AI Logic exige App Check:
-// sin esta clave, la revisión de frases con Gemini no funcionará. Ver README → "App Check".
-export const appCheckSiteKey = '6LfNPUYuAAAAAJp0xV0260msgGV9nFqtKm4yidCc';
+// App Check (lo exige AI Logic para revisar frases con Gemini). La clave del sitio es pública.
+// appCheckProvider: 'enterprise' para Fraud Defense (antes reCAPTCHA Enterprise, el recomendado)
+// o 'v3' para reCAPTCHA clásico (obsoleto). Ver README → "App Check".
+export const appCheckProvider = 'enterprise';
+export const appCheckSiteKey = '6LciMkYuAAAAAOh4FqHiswcWE-malQCoe8HLMS3z';

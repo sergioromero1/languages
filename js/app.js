@@ -1,4 +1,4 @@
-import { LANGS, DECKS, getDeck, levelsFor, decksFor, levelName } from './decks/index.js';
+import { LANGS, LEVELS, DECKS, getDeck, levelsFor, decksFor, levelName } from './decks/index.js';
 import { firebaseConfig } from './firebase-config.js';
 import { isFirebaseConfigured, initFirebase, createLocalStore, createFirestoreStore } from './store.js';
 import {
@@ -31,7 +31,7 @@ const state = {
 
 // ---------- utilidades ----------
 function loadPrefs() {
-  const base = { dir: 'rec', localMode: false };
+  const base = { dir: 'rec', localMode: false, sentences: {} }; // sentences: { en: false } = sin frase propia
   try {
     return { ...base, ...JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') };
   } catch {
@@ -358,6 +358,11 @@ function renderLang(code) {
           ${segBtn('mix', 'Mezclado')}
         </div>
       </div>
+      <label class="toggle">
+        <input type="checkbox" data-action="sentences" data-lang="${code}" ${sentencesOn(code) ? 'checked' : ''}>
+        <span><strong>✍️ Frase propia en Escribir</strong>
+        <span class="small muted">${aiAvailable() ? 'Después de cada palabra la usas en una frase y la IA la revisa.' : 'Después de cada palabra la usas en una frase y la comparas con el ejemplo.'}</span></span>
+      </label>
       ${decks.length
         ? `<div class="decks">${decks.map(d => deckCard(d, now)).join('')}</div>`
         : '<p class="muted">Todavía no hay mazos para este nivel. Elige otro con el botón de nivel.</p>'}
@@ -688,7 +693,16 @@ function typeZone(s, q) {
 }
 
 // ---------- frase propia (mazos con sentence: true, modo Escribir) ----------
-const needsSentence = (s, q) => s.mode === 'type' && q.deck.sentence && !q.retry;
+const sentencesOn = lang => state.prefs.sentences?.[lang] !== false;
+const needsSentence = (s, q) => s.mode === 'type' && !q.retry && sentencesOn(q.deck.lang);
+
+// Explicaciones en el idioma que aprendes desde B2; antes, en español.
+function explainLanguage(lang) {
+  const L = LANGS[lang];
+  if (L.native) return 'español';
+  const rank = Object.keys(LEVELS).indexOf(state.levels?.[lang]);
+  return rank >= Object.keys(LEVELS).indexOf('B2') ? L.name.toLowerCase() : 'español';
+}
 
 // La frase la revisa Gemini (js/ai.js) si Firebase está configurado; si no, solo se guarda
 // y se compara con el ejemplo.
@@ -718,14 +732,15 @@ function sentenceFeedback(sent, lang) {
   if (!sent?.text) return '';
   const mine = `<span class="line" lang="${lang}">“${esc(sent.text)}” ${speakBtn(sent.text, lang, true)}</span>`;
   const r = sent.review;
+  const tip = r?.tip ? `<span class="line tip">💡 ${esc(r.tip)}</span>` : '';
   if (r?.ok) {
-    return `<div class="feedback ok"><strong>✓ ¡Bien usado!</strong>${mine}${r.feedback ? `<span class="line">${esc(r.feedback)}</span>` : ''}</div>`;
+    return `<div class="feedback ok"><strong>✓ ¡Bien usado!</strong>${mine}${r.feedback ? `<span class="line">${esc(r.feedback)}</span>` : ''}${tip}</div>`;
   }
   if (r) {
     const fix = r.corrected && r.corrected !== sent.text
       ? `<span class="line better" lang="${lang}">Mejor: “${esc(r.corrected)}” ${speakBtn(r.corrected, lang, true)}</span>`
       : '';
-    return `<div class="feedback fix"><strong>✏️ ${r.usesTerm ? 'Casi: revisa esto' : 'Ojo: no usaste la expresión'}</strong>${mine}${fix}${r.feedback ? `<span class="line">${esc(r.feedback)}</span>` : ''}</div>`;
+    return `<div class="feedback fix"><strong>✏️ ${r.usesTerm ? 'Casi: revisa esto' : 'Ojo: no usaste la palabra'}</strong>${mine}${fix}${r.feedback ? `<span class="line">${esc(r.feedback)}</span>` : ''}${tip}</div>`;
   }
   const note = sent.error ? `${esc(sent.error)} Compárala con el ejemplo de abajo.` : 'Compárala con el ejemplo de abajo.';
   return `<div class="feedback mine"><strong>✍️ Tu frase</strong>${mine}<span class="small muted">${note}</span></div>`;
@@ -817,6 +832,10 @@ const actions = {
     state.prefs.dir = el.dataset.dir;
     savePrefs();
     route();
+  },
+  sentences(el) {
+    state.prefs.sentences = { ...state.prefs.sentences, [el.dataset.lang]: el.checked };
+    savePrefs();
   },
   wordsTab(el) {
     state.wordsTab = el.dataset.tab;
@@ -965,8 +984,10 @@ async function submitSentence(form) {
     const review = await reviewSentence(state.fb.app, {
       sentence: text,
       term: q.item.t,
-      meaning: q.item.es,
+      meaning: q.item.def ? `${q.item.es} (${q.item.def})` : q.item.es,
       language: LANGS[q.deck.lang].name,
+      level: state.levels?.[q.deck.lang],
+      explainIn: explainLanguage(q.deck.lang),
     });
     if (!still()) return;
     s.sent = { text, done: true, review };

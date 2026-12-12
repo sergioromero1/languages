@@ -508,6 +508,14 @@ code { background: var(--surface-2); padding: 1px 5px; border-radius: 5px; font-
 .feedback.fix { background: color-mix(in srgb, #f59f00 14%, var(--surface)); border: 1px solid color-mix(in srgb, #f59f00 45%, var(--border)); }
 .feedback.fix strong { color: #b35c00; }
 .feedback .line.better { font-weight: 600; font-style: normal; }
+.feedback .line.tip { color: var(--text); opacity: .9; }
+.toggle {
+  display: flex; align-items: flex-start; gap: 10px;
+  margin: -12px 0 22px;
+  cursor: pointer;
+}
+.toggle input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--lang); flex: none; }
+.toggle > span { display: grid; gap: 2px; }
 .feedback.ok .line[lang], .feedback.fix .line[lang] { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-style: italic; }
 .feedback .line.better[lang] { font-style: normal; }
 .spinner {
