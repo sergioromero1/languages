@@ -8,6 +8,7 @@ import {
 import { checkAnswer, speakable } from './grading.js';
 import { flag } from './flags.js';
 import { confetti, originOf } from './confetti.js';
+import { reviewSentence, aiErrorMessage } from './ai.js';
 
 const app = document.getElementById('app');
 const PREFS_KEY = 'idiomas:prefs';
@@ -410,6 +411,7 @@ function renderWords(code) {
       </div>
       <div class="w-es">${esc(item.es)}</div>
       ${L.native && item.def ? `<div class="w-def small muted">${esc(item.def)}</div>` : ''}
+      ${st.f ? `<div class="w-sent small" lang="${code}">✍️ “${esc(st.f)}”</div>` : ''}
       <div class="w-meta small muted">${dots(st.b)} · ${dueText(st, now)} · ${esc(deck.title)}</div>
     </li>`).join('');
 
@@ -483,7 +485,7 @@ function startSession(spec, replace = false) {
     ctx, back, mode: spec.mode, free, practice, logged: false,
     queue: pairs.map(({ deck, item }) => makeQuestion(deck, item, pickDir(), false)),
     idx: 0, results: [],
-    answered: false, revealed: false, choice: null, typed: '', res: null,
+    answered: false, revealed: false, choice: null, typed: '', res: null, sent: null,
   };
   go(`#/${ctx.lang}/ronda`, replace);
 }
@@ -530,7 +532,7 @@ function record(ok) {
 function advance() {
   const s = state.session;
   s.idx++;
-  Object.assign(s, { answered: false, revealed: false, choice: null, typed: '', res: null });
+  Object.assign(s, { answered: false, revealed: false, choice: null, typed: '', res: null, sent: null });
   if (s.idx >= s.queue.length) return finish();
   renderPractice();
 }
@@ -605,7 +607,8 @@ function renderPractice() {
     </div>`);
 }
 
-function answerBox(q, extra = '') {
+// showExample = false mientras se escribe la frase propia (para no copiar la del ejemplo).
+function answerBox(q, extra = '', showExample = true) {
   const lang = q.deck.lang;
   const { item } = q;
   const foreignAnswer = q.answerLang !== 'es';
@@ -613,8 +616,8 @@ function answerBox(q, extra = '') {
     <div class="answer-box">
       <div class="answer" lang="${q.answerLang}">${esc(q.answer)} ${foreignAnswer ? speakBtn(q.answer, q.answerLang) : ''}</div>
       ${foreignAnswer ? ipa(item) : ''}
-      ${item.ex ? `<p class="example" lang="${lang}">“${esc(item.ex)}” ${speakBtn(item.ex, lang, true)}</p>` : ''}
-      ${item.exEs ? `<p class="example-es">${esc(item.exEs)}</p>` : ''}
+      ${item.ex && showExample ? `<p class="example" lang="${lang}">“${esc(item.ex)}” ${speakBtn(item.ex, lang, true)}</p>` : ''}
+      ${item.exEs && showExample ? `<p class="example-es">${esc(item.exEs)}</p>` : ''}
       ${item.def && q.dir === 'rec' ? `<p class="def">${esc(item.def)}</p>` : ''}
       ${item.note ? `<p class="note">${esc(item.note)}</p>` : ''}
       ${extra}
@@ -668,16 +671,72 @@ function typeZone(s, q) {
       </form>`;
   }
   const r = s.res;
+  const canOverride = !r.ok && !!s.typed;
+  const writing = needsSentence(s, q) && !s.sent?.done;
   const fb = r.ok
     ? `<div class="feedback ok"><strong>✓ ¡Correcto!</strong>${r.note ? `<span class="line">${esc(r.note)}</span>` : ''}</div>`
-    : `<div class="feedback bad"><strong>✗ No es correcto</strong>${s.typed ? `<span class="line">Tu respuesta: <s>${esc(s.typed)}</s></span>` : ''}</div>`;
-  const override = !r.ok && s.typed
-    ? '<button class="btn" data-action="override">Tenía razón</button>'
-    : '';
+    : `<div class="feedback bad"><strong>✗ No es correcto</strong>${s.typed ? `<span class="line">Tu respuesta: <s>${esc(s.typed)}</s>${canOverride && writing ? ' <button type="button" class="btn link inline" data-action="override">Tenía razón</button>' : ''}</span>` : ''}</div>`;
+  if (writing) return fb + answerBox(q, '', false) + (s.sent?.checking ? sentenceChecking(s, q) : sentenceForm(s, q));
+
+  const sentFb = sentenceFeedback(s.sent, q.deck.lang);
+  const override = canOverride ? '<button class="btn" data-action="override">Tenía razón</button>' : '';
   return `
     ${fb}
-    ${answerBox(q)}
+    ${sentFb}
+    ${answerBox(q, '', true)}
     <div class="actions ${override ? '' : 'one'}">${override}<button class="btn primary" data-action="next" data-autofocus>Siguiente</button></div>`;
+}
+
+// ---------- frase propia (mazos con sentence: true, modo Escribir) ----------
+const needsSentence = (s, q) => s.mode === 'type' && q.deck.sentence && !q.retry;
+
+// La frase la revisa Gemini (js/ai.js) si Firebase está configurado; si no, solo se guarda
+// y se compara con el ejemplo.
+function sentenceForm(s, q) {
+  const L = LANGS[q.deck.lang];
+  return `
+    <form class="type-form sentence-form" data-form="sentence" autocomplete="off">
+      <label class="sentence-label" for="sentence">✍️ Ahora úsalo en una frase tuya en ${esc(L.name.toLowerCase())}:</label>
+      <input id="sentence" name="sentence" type="text" placeholder="Ej.: Yesterday I…" lang="${q.deck.lang}" autocapitalize="sentences" autocorrect="off" spellcheck="true" data-autofocus>
+      <div class="actions">
+        <button type="button" class="btn" data-action="skipSentence">Omitir</button>
+        <button type="submit" class="btn primary">${aiAvailable() ? 'Revisar frase' : 'Guardar frase'}</button>
+      </div>
+    </form>`;
+}
+
+function sentenceChecking(s, q) {
+  return `
+    <div class="feedback mine checking">
+      <strong>✍️ Tu frase</strong>
+      <span class="line" lang="${q.deck.lang}">“${esc(s.sent.text)}”</span>
+      <span class="small muted"><span class="spinner" aria-hidden="true"></span> Revisando tu frase…</span>
+    </div>`;
+}
+
+function sentenceFeedback(sent, lang) {
+  if (!sent?.text) return '';
+  const mine = `<span class="line" lang="${lang}">“${esc(sent.text)}” ${speakBtn(sent.text, lang, true)}</span>`;
+  const r = sent.review;
+  if (r?.ok) {
+    return `<div class="feedback ok"><strong>✓ ¡Bien usado!</strong>${mine}${r.feedback ? `<span class="line">${esc(r.feedback)}</span>` : ''}</div>`;
+  }
+  if (r) {
+    const fix = r.corrected && r.corrected !== sent.text
+      ? `<span class="line better" lang="${lang}">Mejor: “${esc(r.corrected)}” ${speakBtn(r.corrected, lang, true)}</span>`
+      : '';
+    return `<div class="feedback fix"><strong>✏️ ${r.usesTerm ? 'Casi: revisa esto' : 'Ojo: no usaste la expresión'}</strong>${mine}${fix}${r.feedback ? `<span class="line">${esc(r.feedback)}</span>` : ''}</div>`;
+  }
+  const note = sent.error ? `${esc(sent.error)} Compárala con el ejemplo de abajo.` : 'Compárala con el ejemplo de abajo.';
+  return `<div class="feedback mine"><strong>✍️ Tu frase</strong>${mine}<span class="small muted">${note}</span></div>`;
+}
+
+const aiAvailable = () => isFirebaseConfigured(firebaseConfig);
+
+// Guarda la última frase propia junto al progreso de la palabra (se ve en Mis palabras).
+function saveSentence(q, text) {
+  const st = state.progress[q.deck.id]?.[q.item.id];
+  if (st) saveItem(q, { ...st, f: text.slice(0, 300) });
 }
 
 function renderSummary() {
@@ -829,6 +888,10 @@ const actions = {
   next() {
     advance();
   },
+  skipSentence() {
+    state.session.sent = { done: true };
+    renderPractice();
+  },
   speak(el) {
     speak(el.dataset.text, el.dataset.lang);
   },
@@ -842,6 +905,7 @@ app.addEventListener('click', e => {
 
 app.addEventListener('submit', e => {
   e.preventDefault();
+  if (e.target.dataset.form === 'sentence') return submitSentence(e.target);
   if (e.target.dataset.form !== 'check') return;
   const s = state.session;
   if (!s || s.answered) return;
@@ -873,6 +937,50 @@ document.addEventListener('keydown', e => {
     actions.choose({ dataset: { i: Number(e.key) - 1 } });
   }
 });
+
+async function submitSentence(form) {
+  const s = state.session;
+  if (!s || !s.answered) return;
+  const q = cur();
+  const text = form.elements.sentence.value.trim();
+  if (!text) {
+    toast('Escribe una frase o pulsa “Omitir”.');
+    return;
+  }
+  if (text.split(/\s+/).length < 3) {
+    toast('Escribe una frase completa (al menos 3 palabras).');
+    return;
+  }
+  if (!aiAvailable()) {
+    s.sent = { text, done: true };
+    saveSentence(q, text);
+    return renderPractice();
+  }
+  s.sent = { text, checking: true };
+  renderPractice();
+  const still = () => state.session === s && cur() === q && s.sent?.checking;
+  try {
+    // En modo local Firebase puede no estar iniciado: AI Logic no necesita iniciar sesión.
+    state.fb ||= await initFirebase(firebaseConfig);
+    const review = await reviewSentence(state.fb.app, {
+      sentence: text,
+      term: q.item.t,
+      meaning: q.item.es,
+      language: LANGS[q.deck.lang].name,
+    });
+    if (!still()) return;
+    s.sent = { text, done: true, review };
+    saveSentence(q, review.ok ? text : review.corrected || text);
+    renderPractice();
+    if (review.ok) celebrate([...app.querySelectorAll('.feedback.ok')].at(-1));
+  } catch (err) {
+    console.error(err);
+    if (!still()) return;
+    s.sent = { text, done: true, error: aiErrorMessage(err) };
+    saveSentence(q, text);
+    renderPractice();
+  }
+}
 
 // Algunas plataformas cargan las voces de forma asíncrona.
 if (canSpeak) speechSynthesis.getVoices();

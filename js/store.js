@@ -1,6 +1,8 @@
 // Dónde se guarda el progreso: en Firestore (con cuenta de Google) o en este navegador (modo local).
 
-const SDK = 'https://www.gstatic.com/firebasejs/11.0.2';
+import { appCheckSiteKey } from './firebase-config.js';
+
+export const SDK = 'https://www.gstatic.com/firebasejs/13.5.0';
 
 export function isFirebaseConfigured(c) {
   return !!(c && c.apiKey && c.projectId && !/^TU_/.test(c.apiKey));
@@ -17,6 +19,7 @@ export function initFirebase(config) {
       import(`${SDK}/firebase-firestore.js`),
     ]);
     const app = appMod.initializeApp(config);
+    await startAppCheck(app);
     const auth = authMod.getAuth(app);
     let db;
     try {
@@ -33,6 +36,20 @@ export function initFirebase(config) {
     throw err;
   });
   return fbPromise;
+}
+
+// App Check: demuestra que las peticiones vienen de esta app (lo exige Firebase AI Logic).
+// En localhost usa un token de depuración: la primera vez sale en la consola del navegador y hay que
+// registrarlo en Firebase → App Check → Apps → ⋮ → Administrar tokens de depuración.
+async function startAppCheck(app) {
+  if (!appCheckSiteKey) return;
+  try {
+    if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+    const { initializeAppCheck, ReCaptchaV3Provider } = await import(`${SDK}/firebase-app-check.js`);
+    initializeAppCheck(app, { provider: new ReCaptchaV3Provider(appCheckSiteKey), isTokenAutoRefreshEnabled: true });
+  } catch (err) {
+    console.warn('No se pudo iniciar App Check:', err);
+  }
 }
 
 // ---------- modo local (localStorage) ----------

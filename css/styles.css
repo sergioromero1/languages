@@ -500,6 +500,24 @@ code { background: var(--surface-2); padding: 1px 5px; border-radius: 5px; font-
 .feedback.bad { background: var(--bad-bg); color: var(--bad); }
 .feedback .line { color: var(--text); }
 .feedback s { opacity: .8; }
+.btn.link.inline { padding: 0 2px; font-size: inherit; color: inherit; font-weight: 600; vertical-align: baseline; text-decoration: underline; }
+.sentence-form { border-top: 1px dashed var(--border); padding-top: 14px; }
+.sentence-label { font-weight: 700; }
+.feedback.mine { background: color-mix(in srgb, var(--lang) 10%, var(--surface)); border: 1px solid color-mix(in srgb, var(--lang) 30%, var(--border)); }
+.feedback.mine .line { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-style: italic; }
+.feedback.fix { background: color-mix(in srgb, #f59f00 14%, var(--surface)); border: 1px solid color-mix(in srgb, #f59f00 45%, var(--border)); }
+.feedback.fix strong { color: #b35c00; }
+.feedback .line.better { font-weight: 600; font-style: normal; }
+.feedback.ok .line[lang], .feedback.fix .line[lang] { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-style: italic; }
+.feedback .line.better[lang] { font-style: normal; }
+.spinner {
+  display: inline-block; width: 12px; height: 12px; vertical-align: -1px; margin-right: 4px;
+  border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%;
+  animation: spin .8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-color-scheme: dark) { .feedback.fix strong { color: #ffc078; } }
+.w-sent { font-style: italic; color: var(--text); opacity: .85; }
 
 .bar { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
 .bar span { display: block; height: 100%; background: var(--lang); transition: width .25s; }

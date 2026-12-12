@@ -33,6 +33,11 @@ Login con Google (Firebase Auth) y progreso en Firestore. Publicada con GitHub P
 - **Opción múltiple**: 4 opciones (teclas 1–4).
 - **Escribir**: escribes la respuesta. Perdona tildes, artículos y una errata pequeña; si tu respuesta
   era válida pero no estaba en la lista, pulsa “Tenía razón”.
+  En los **phrasal verbs**, después de responder escribes una frase tuya con el phrasal verb (o la
+  omites). **Gemini la revisa**: te dice si usaste bien el phrasal verb, corrige la gramática con una
+  versión mejorada y explica el error en español. Después ves el ejemplo para comparar, y la frase
+  (corregida si hacía falta) se guarda en Mis palabras. La frase no cambia el repaso espaciado.
+  Si la revisión no está disponible, la frase se guarda igual sin corregir.
 - **Dirección**: Palabra → Significado (reconocer), Significado → Palabra (producir) o Mezclado.
 - 🎉 Cada acierto lanza confeti (y una lluvia grande si la ronda sale perfecta). No aparece si el
   sistema tiene activado “reducir movimiento”.
@@ -67,6 +72,7 @@ css/styles.css
 js/app.js              interfaz, navegación (#/it, #/it/palabras…) y flujo de práctica
 js/flags.js            banderas en SVG
 js/confetti.js         confeti al acertar
+js/ai.js               revisión de frases con Gemini (Firebase AI Logic)
 js/srs.js              repaso espaciado y racha
 js/grading.js          corrección de respuestas escritas
 js/store.js            guardado: Firestore o localStorage
@@ -96,6 +102,28 @@ y abre http://localhost:8000. Sin configurar Firebase puedes usar **Probar sin c
    (`localhost` ya viene autorizado).
 5. **Firestore Database → Crear base de datos** en modo producción (elige una ubicación cercana, p. ej. `southamerica-east1`).
 6. **Firestore → Reglas**: pega el contenido de `firestore.rules` y publica.
+7. Para la revisión de frases: **AI Logic → Comenzar** (en el menú “Compilación”/“Build”, o en
+   “Todos los productos”), elige **Gemini Developer API** y pulsa **Habilitar API**. Con el plan
+   gratuito (Spark) basta. Esto activa App Check obligatorio para AI Logic: sigue con el paso 8.
+8. **App Check con reCAPTCHA v3** (sin esto, Gemini rechaza las peticiones):
+   1. En https://www.google.com/recaptcha/admin/create crea una clave **basada en puntuación (v3)**
+      con los dominios `TU_USUARIO.github.io` y `localhost`.
+   2. Firebase → **App Check → Apps** → tu app web → **reCAPTCHA** → pega la **clave secreta**.
+   3. Pon la **clave del sitio** en `appCheckSiteKey`, en `js/firebase-config.js` (es pública).
+   4. Para probar en `localhost`: abre la app, revisa una frase y copia de la consola del navegador
+      (F12) el “App Check debug token”. Regístralo en App Check → Apps → ⋮ → **Administrar tokens de
+      depuración**.
+   No actives la verificación obligatoria de App Check para Firestore o Authentication: no hace falta.
+
+### Revisión de frases con Gemini
+
+- Modelo: `gemini-3.1-flash-lite` (se cambia en `js/ai.js`, constante `SENTENCE_MODEL`). Es de los más
+  baratos (unas 5.000 revisiones por 1 USD) y tiene capa gratuita, que alcanza para uso personal.
+- En la capa gratuita, Google puede usar lo que se envía (la expresión y tu frase) para mejorar sus
+  productos. En la de pago, no.
+- La app llama a Gemini desde el navegador; App Check (paso 8) impide que otras páginas usen tu cuota.
+- Si ves “Firebase AI Logic no está activado en tu proyecto”, falta el paso 7; si ves “Falta configurar
+  App Check”, el paso 8.
 
 Datos que se guardan:
 
@@ -126,6 +154,7 @@ Edita los archivos de `js/decks/`. Cada palabra es una línea:
 - `t`: término en el idioma que aprendes. `es`: traducción; separa alternativas con `/`, `,` o `;`.
   Lo que va entre paréntesis es opcional al escribir.
 - `ex`: ejemplo. `exEs`: traducción del ejemplo (opcional). `cat`: categoría. `note`: nota (opcional).
+- En el mazo (`DECKS`), `sentence: true` pide una frase propia en el modo Escribir.
 - `def` (opcional, usado en español): definición. Si existe, es la pregunta en “Significado → Palabra”,
   así que no debe contener la palabra.
 - `p` (opcional): pronunciación en AFI. Si no está en la palabra, se toma de `js/decks/pron.js`

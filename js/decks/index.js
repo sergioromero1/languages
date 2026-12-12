@@ -88,7 +88,8 @@ export const DECKS = [
     lang: 'en',
     levels: ['B1', 'B2', 'C1'],
     title: 'Phrasal verbs',
-    description: 'Los phrasal verbs más usados, con ejemplos en contexto.',
+    description: 'Los phrasal verbs más usados, con ejemplos. En Escribir, además, los usas en una frase tuya.',
+    sentence: true, // en el modo Escribir se pide una frase propia con el término
     items: prep('en-phrasal', enPhrasal),
   },
   {

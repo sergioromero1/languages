@@ -146,3 +146,4 @@ function coversKeyWords(a, b) {
   if (hit.every(w => LIGHT_ES.has(base(w)))) return null;
   return hit.length >= Math.ceil(wanted.length / 2) ? 'partial' : null;
 }
+
